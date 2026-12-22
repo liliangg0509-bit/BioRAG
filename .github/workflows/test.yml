@@ -1,0 +1,12 @@
+name: Offline tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t biorag:test .
+      - run: docker run --rm biorag:test python -m unittest discover -s tests
+      - run: docker compose config --quiet
