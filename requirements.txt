@@ -1,0 +1,11 @@
+langgraph>=1,<2
+prometheus-client>=0.21,<1
+redis>=5,<8
+Pillow>=11
+certifi
+mcp>=1.14,<2
+scipy
+openpyxl
+defusedxml
+reportlab
+python-dotenv

@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>BioRAG · 教材对话</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #fafbf8;
+      color: #183e38;
+      font:
+        15px/1.75 system-ui,
+        -apple-system,
+        sans-serif;
+      display: flex;
+      height: 100dvh;
+    }
+    button,
+    input,
+    textarea {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    a {
+      cursor: pointer;
+    }
+    a {
+      color: #006e60;
+    }
+    button {
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      padding: 9px 13px;
+    }
+    button:hover {
+      background: #e0ede6;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+    aside {
+      width: 260px;
+      background: #eff3ed;
+      display: flex;
+      flex-direction: column;
+      padding: 22px 16px;
+      gap: 18px;
+      border-right: 1px solid #dce6de;
+    }
+    h1 {
+      font: 600 29px Georgia;
+      margin: 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    svg {
+      width: 34px;
+      height: 38px;
+    }
+    #list {
+      overflow: auto;
+      flex: 1;
+    }
+    #list button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: 3px 0;
+    }
+    #list .active {
+      background: #dae8de;
+      color: #10584b;
+    }
+    small,
+    #state {
+      font-size: 13px;
+      color: #57736c;
+    }
+    .primary {
+      background: #146754;
+      color: white;
+    }
+    .primary:hover {
+      background: #105441;
+    }
+    main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    header,
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    header {
+      padding: 13px 4%;
+      border-bottom: 1px solid #e1e8e1;
+    }
+    strong {
+      font-weight: 600;
+    }
+    header strong {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    header button:last-child,
+    .bar .primary {
+      margin-left: auto;
+      flex: none;
+    }
+    #menu {
+      display: none;
+    }
+    #scroll {
+      flex: 1;
+      overflow: auto;
+    }
+    #messages,
+    form,
+    #note {
+      width: min(850px, 92%);
+      margin: auto;
+    }
+    #messages {
+      padding: 28px 0;
+    }
+    #start {
+      padding: 7vh 0 0;
+    }
+    h2 {
+      font-size: clamp(26px, 4vw, 38px);
+      margin: 10px 0;
+      line-height: 1.4;
+      letter-spacing: -1px;
+    }
+    p {
+      margin: 8px 0;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 13px;
+      margin-top: 30px;
+    }
+    .grid button {
+      background: white;
+      border: 1px solid #dbe5dc;
+      padding: 18px;
+      text-align: left;
+    }
+    .grid button:hover {
+      border-color: #619587;
+    }
+    form {
+      background: white;
+      padding: 12px 16px;
+      border: 1px solid #cbdad0;
+      border-radius: 20px;
+      box-shadow: 0 5px 24px #12332509;
+    }
+    textarea {
+      resize: vertical;
+      display: block;
+      outline: none;
+      width: 100%;
+      min-height: 64px;
+      border: 0;
+      background: transparent;
+    }
+    form:focus-within {
+      border-color: #478775;
+    }
+    .bar {
+      flex-wrap: wrap;
+    }
+    .bar button {
+      font-size: 14px;
+    }
+    #note {
+      padding: 9px 0 13px;
+      text-align: center;
+      font-size: 12px;
+      color: #647972;
+    }
+    #files {
+      overflow-wrap: anywhere;
+    }
+    article {
+      margin-bottom: 34px;
+      overflow-wrap: anywhere;
+    }
+    .q {
+      width: fit-content;
+      max-width: 87%;
+      background: #e4efe6;
+      border-radius: 16px 16px 3px 16px;
+      padding: 12px 19px;
+      margin: 4px 0 22px auto;
+      white-space: pre-wrap;
+    }
+    .ans {
+      white-space: pre-wrap;
+      font-size: 16px;
+      line-height: 1.9;
+      margin: 10px 0;
+    }
+    summary {
+      cursor: pointer;
+      color: #416b61;
+    }
+    details {
+      background: #f1f5f0;
+      padding: 9px 14px;
+      margin: 10px 0;
+      border-radius: 10px;
+    }
+    details p {
+      white-space: pre-wrap;
+    }
+    img {
+      display: block;
+      max-width: 100%;
+      max-height: 450px;
+      margin: auto;
+    }
+    .asset {
+      display: block;
+      padding: 16px;
+      background: white;
+      border: 1px solid #dce6de;
+      border-radius: 12px;
+      margin: 12px 0;
+      text-decoration: none;
+    }
+    .label {
+      font-size: 13px;
+      letter-spacing: 0.4px;
+      color: #187361;
+    }
+    .error {
+      color: #983928;
+    }
+    .pending {
+      color: #467a70;
+    }
+    .pending:before {
+      content: "●  ";
+      color: #26a184;
+    }
+    #state {
+      margin-left: auto;
+    }
+    #files button {
+      padding: 2px 8px;
+      background: #eef4f0;
+    }
+    #list button:focus-visible,
+    button:focus-visible {
+      outline: 2px solid #327b66;
+    }
+    @media (max-width: 760px) {
+      aside {
+        display: none;
+      }
+      aside.show {
+        display: flex;
+        position: absolute;
+        z-index: 2;
+        height: 100%;
+        box-shadow: 5px 0 40px #14362f22;
+      }
+      #menu {
+        display: block;
+      }
+      .grid {
+        grid-template-columns: 1fr;
+        gap: 7px;
+      }
+      .grid button {
+        padding: 11px;
+      }
+      #start {
+        padding-top: 1vh;
+      }
+      .bar {
+        gap: 2px;
+      }
+      .bar button {
+        padding: 6px 8px;
+      }
+      header {
+        padding: 7px;
+      }
+      #note {
+        font-size: 11px;
+      }
+    }
+  </style>
+  <aside>
+    <h1>
+      <svg
+        viewBox="0 0 36 40"
+        fill="none"
+        stroke="#13705a"
+        stroke-width="2.5"
+        stroke-linecap="round"
+      >
+        <path
+          d="M7 3C7 22 29 18 29 37M29 3C29 22 7 18 7 37M9 8H27M12 13H24M12 27H24M9 32H27"
+        /></svg
+      >BioRAG
+    </h1>
+    <button class="primary" id="new">＋　新对话</button><small>最近对话</small>
+    <nav id="list"></nav>
+    <a href="/classic" target="_blank">单次问答与调试 ↗</a
+    ><small>BioRAG · 本地会话<br />历史保存在本机，可按对话删除</small>
+  </aside>
+  <main>
+    <header>
+      <button id="menu">☰</button><strong id="title">新对话</strong
+      ><button id="remove">删除对话</button>
+    </header>
+    <div id="scroll"><div id="messages"></div></div>
+    <form>
+      <div id="files"></div>
+      <textarea
+        id="q"
+        aria-label="提问"
+        rows="2"
+        maxlength="3000"
+        placeholder="输入问题，或接着上一轮追问…"
+      ></textarea>
+      <div class="bar">
+        <button type="button" id="photoBtn">＋ 题图</button
+        ><button type="button" id="dataBtn">＋ 表格</button><small id="state"></small
+        ><button id="go" class="primary">发送 ↑</button>
+      </div>
+      <input hidden id="photo" type="file" accept="image/png,image/jpeg,image/webp" /><input
+        hidden
+        id="sheet"
+        type="file"
+        accept=".xlsx,.csv"
+      />
+    </form>
+    <div id="note">离线演示使用示例卡片。配置模型后，对话与证据可发往外部服务。</div>
+  </main>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      m = $("#messages"),
+      scrollBox = $("#scroll");
+    const names = {
+      search_textbooks: "检索教材",
+      search_textbook_figures: "查找原图",
+      analyze_data: "分析数据",
+      plot_chart: "绘图",
+      search_pubmed: "检索 PubMed",
+      scientific_calculator: "科学计算",
+      generate_mindmap: "生成导图",
+      export_report: "导出报告",
+    };
+    const routes = {
+      DIRECT: "直接回答",
+      REFUSE: "安全提示",
+      SINGLE: "单轮检索",
+      MULTI: "自适应补检",
+      AGENT: "工具协作",
+    };
+    let sessions = JSON.parse(localStorage.getItem("bio.public.sessions") || "[]"),
+      id,
+      busy = false;
+    function el(parent, tag, txt = "", cls = "") {
+      let n = document.createElement(tag);
+      n.textContent = txt;
+      n.className = cls;
+      parent.append(n);
+      return n;
+    }
+    function link(p, txt, url) {
+      let a = el(p, "a", txt, "asset");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      return a;
+    }
+    function detail(p, txt) {
+      let d = el(p, "details");
+      el(d, "summary", txt);
+      return d;
+    }
+    function bottom() {
+      scrollBox.scrollTop = scrollBox.scrollHeight;
+    }
+    function save() {
+      localStorage.setItem("bio.public.sessions", JSON.stringify(sessions));
+      $("#list").replaceChildren();
+      for (let s of sessions) {
+        let a = el($("#list"), "button", s.title, s.id === id ? "active" : "");
+        a.onclick = () => load(s);
+      }
+    }
+    function files() {
+      let f = $("#files");
+      f.replaceChildren();
+      for (let key of ["#photo", "#sheet"]) {
+        let file = $(key).files[0];
+        if (file) {
+          let b = el(f, "button", file.name + " ×");
+          b.type = "button";
+          b.onclick = () => {
+            $(key).value = "";
+            files();
+          };
+        }
+      }
+    }
+    function clear() {
+      for (let k of ["#q", "#photo", "#sheet"]) $(k).value = "";
+      files();
+      $("aside").classList.remove("show");
+    }
+    function fresh() {
+      if (busy) return;
+      id = crypto.randomUUID().replaceAll("-", "");
+      m.replaceChildren();
+      clear();
+      save();
+      $("#title").textContent = "新对话";
+      $("#state").textContent = "";
+      let hero = el(m, "section");
+      hero.id = "start";
+      el(hero, "div", "BIOLOGY  /  教材与数据", "label");
+      el(hero, "h2", "今天想研究什么？");
+      el(hero, "p", "查找教材依据、分析实验数据，或把多轮讨论整理成报告。");
+      let g = el(hero, "div", "", "grid");
+      for (let [a, b] of [
+        ["查找教材", "什么是竞争性抑制？"],
+        ["对比概念", "比较竞争性抑制和非竞争性抑制对 Km 与 Vmax 的影响。"],
+        ["方程含义", "米氏方程里的 Km 是什么意思？"],
+        ["分析表格", "拟合米氏方程并绘制曲线。"],
+      ]) {
+        let btn = el(g, "button");
+        el(btn, "strong", a + " ↗");
+        el(btn, "p", b);
+        btn.onclick = () => {
+          if (a === "分析表格") $("#sheet").click();
+          $("#q").value = b;
+          $("#q").focus();
+        };
+      }
+    }
+    function draw(t, card) {
+      let a = card || el(m, "article");
+      a.replaceChildren();
+      el(a, "div", t.q, "q");
+      el(a, "strong", "BioRAG　·　" + routes[t.strategy], "label");
+      if (t.reading) el(detail(a, "查看题图识别"), "p", t.reading);
+      if (t.tools?.length) {
+        let d = detail(
+          a,
+          t.tools.map((x) => (x.ok ? "" : "未执行 · ") + (names[x.name] || x.name)).join(" → "),
+        );
+        for (let x of t.tools)
+          el(
+            d,
+            "p",
+            (x.ok ? "✓ " : "× ") +
+              (names[x.name] || x.name) +
+              (x.result?.mode === "local" ? " · 本地关键词降级" : "") +
+              (x.result?.nodes?.length ? " · " + x.result.nodes.join(" → ") : "") +
+              (x.result?.error || ""),
+          );
+      }
+      let body = el(a, "div", "", "ans");
+      for (let part of t.answer.split(/(\*\*[^*]+\*\*)/g)) {
+        if (part.startsWith("**")) el(body, "strong", part.slice(2, -2));
+        else body.append(document.createTextNode(part));
+      }
+      for (let f of t.artifacts || []) {
+        let l = link(a, (names[f.tool] || "查看文件") + " ↗", "/reports/" + f.name);
+        if (f.name.endsWith(".png")) el(l, "img").src = l.href;
+      }
+      for (let f of t.figures || []) {
+        let l = link(
+          a,
+          f.label + " · " + f.title + " · PDF " + f.page + " ↗",
+          "/fig/" + encodeURIComponent(f.file),
+        );
+        el(l, "img").src = l.href;
+      }
+      for (let p of t.papers || [])
+        if (/^https:\/\/pubmed.ncbi.nlm.nih.gov\/[0-9]+\/$/.test(p.url))
+          link(a, p.title + " · " + p.journal + " · " + p.date + " ↗", p.url);
+      if (t.evidence?.length) {
+        let d = detail(a, "查看教材依据 · " + t.evidence.length + " 段");
+        t.evidence.forEach((r, i) => {
+          el(
+            d,
+            "strong",
+            "[" +
+              (i + 1) +
+              "] " +
+              r.title +
+              (r.chunk_id.startsWith("demo-") ? " · 卡片 " : " · PDF ") +
+              r.locator.pdf_page,
+          );
+          el(d, "p", r.text);
+        });
+      }
+      $("#state").textContent = t.has_sheet ? "已保留表格" : "";
+    }
+    async function rpc(req, on = () => {}) {
+      let r = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...req, session: id }),
+      });
+      if (!r.ok) throw Error("连接失败");
+      let stream = r.body.pipeThrough(new TextDecoderStream()).getReader(),
+        buf = "";
+      while (true) {
+        let { done, value } = await stream.read();
+        if (done) throw Error("连接中断");
+        buf += value;
+        let lines = buf.split("\n");
+        buf = lines.pop();
+        for (let l of lines) {
+          let [k, v] = JSON.parse(l);
+          if (k === "done") return v;
+          if (k === "error") throw Error(v);
+          on(k, v);
+        }
+      }
+    }
+    function lock(b) {
+      busy = b;
+      for (let x of document.querySelectorAll("form button,textarea,#new,#remove,#list button"))
+        x.disabled = b;
+    }
+    async function load(s) {
+      if (busy) return;
+      clear();
+      id = s.id;
+      save();
+      lock(true);
+      $("#title").textContent = s.title;
+      m.replaceChildren();
+      try {
+        let data = await rpc({ action: "load" });
+        for (let t of data.turns) draw(t);
+        if (!data.turns.length) el(m, "p", "这段对话尚无记录。");
+        bottom();
+      } catch (e) {
+        el(m, "p", e.message);
+      } finally {
+        lock(false);
+      }
+    }
+    $("#menu").onclick = () => $("aside").classList.toggle("show");
+    $("main").onclick = (e) => {
+      if (e.target !== $("#menu")) $("aside").classList.remove("show");
+    };
+    $("#new").onclick = fresh;
+    $("#remove").onclick = async () => {
+      if (!busy && confirm("删除当前对话、保存的表格和生成文件？")) {
+        await rpc({ action: "delete" });
+        sessions = sessions.filter((s) => s.id !== id);
+        fresh();
+      }
+    };
+    for (let [btn, input] of [
+      ["#photoBtn", "#photo"],
+      ["#dataBtn", "#sheet"],
+    ]) {
+      $(btn).onclick = () => $(input).click();
+      $(input).onchange = files;
+    }
+    function encode(f) {
+      return new Promise((ok, no) => {
+        let r = new FileReader();
+        r.onload = () => ok(r.result);
+        r.onerror = no;
+        r.readAsDataURL(f);
+      });
+    }
+    $("#q").onkeydown = (e) => {
+      if (e.key === "Enter" && !e.isComposing && !e.shiftKey) {
+        e.preventDefault();
+        $("form").requestSubmit();
+      }
+    };
+    $("form").onsubmit = async (e) => {
+      e.preventDefault();
+      if (busy) return;
+      let q = $("#q").value.trim(),
+        pic = $("#photo").files[0],
+        file = $("#sheet").files[0];
+      if (!q && !pic && !file) return;
+      if (!q) q = file ? "请分析表格数据" : "请分析这道题";
+      if (pic?.size > 6000000 || file?.size > 2000000) return alert("题图限 6 MB，表格限 2 MB。");
+      $("#start")?.remove();
+      let a = el(m, "article");
+      el(a, "div", q, "q");
+      let stage = el(a, "div", "正在处理", "pending");
+      let body = el(a, "div", "", "ans");
+      lock(true);
+      bottom();
+      try {
+        let data = await rpc(
+          {
+            question: q,
+            image: pic ? await encode(pic) : null,
+            sheet: file ? { data: await encode(file), excel: /xlsx$/i.test(file.name) } : null,
+          },
+          (k, v) => {
+            let end = scrollBox.scrollHeight - scrollBox.scrollTop - scrollBox.clientHeight < 130;
+            if (k === "token") body.append(document.createTextNode(v));
+            if (k === "reset") body.textContent = "";
+            if (k === "route") stage.textContent = routes[v];
+            if (k === "stage") stage.textContent = v;
+            if (k === "tool") stage.textContent = names[v] || v;
+            if (k === "outcome")
+              stage.textContent = v ? "已完成，正在整理" : "调用未完成，正在检查";
+            if (end) bottom();
+          },
+        );
+        draw(data, a);
+        let title = sessions.find((s) => s.id === id)?.title || q.slice(0, 23);
+        sessions = [{ id, title }, ...sessions.filter((s) => s.id !== id)];
+        $("#title").textContent = title;
+        save();
+        clear();
+        a.scrollIntoView({ block: "start" });
+      } catch (err) {
+        stage.className = "error";
+        stage.textContent = err.message;
+      } finally {
+        lock(false);
+        $("#q").focus();
+      }
+    };
+    fetch("/health")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.offline) {
+          $("#note").textContent = "离线模式 · 文字检索与表格拟合在本地执行，不调用云端模型";
+          $("#photoBtn").hidden = true;
+          $("#q").placeholder = "试试「什么是竞争性抑制？」或上传表格后输入「拟合米氏方程」";
+        }
+      });
+    if (sessions.length) load(sessions[0]);
+    else fresh();
+  </script>
+</html>

@@ -1,0 +1,7 @@
+services:
+  web:
+    build: .
+    ports: ["127.0.0.1:18741:18741"]
+    volumes: ["sessions:/app/.run"]
+volumes:
+  sessions:

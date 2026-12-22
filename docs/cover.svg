@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="280" viewBox="0 0 1200 280" role="img" aria-label="BioRAG biology evidence workbench">
+<defs><linearGradient id="bg"><stop stop-color="#062f34"/><stop offset="1" stop-color="#0c514d"/></linearGradient>
+<pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#b8ded0" opacity=".18"/></pattern></defs>
+<rect width="1200" height="280" rx="20" fill="url(#bg)"/><rect x="557" width="643" height="280" rx="20" fill="url(#dots)"/>
+<g font-family="Arial, sans-serif"><text x="60" y="66" font-size="16" letter-spacing="4" fill="#9fe2c4">BIOLOGY  /  EVIDENCE WORKBENCH</text><text x="55" y="164" font-size="92" font-weight="700" fill="#fcfff4">Bio<tspan fill="#96e6bf">RAG</tspan></text><text x="61" y="223" font-size="24" fill="#d0e7e2">Retrieval  ·  Scientific tools  ·  MCP</text></g>
+<g fill="none" stroke="#acdace" stroke-width="1.6"><path d="M658 44V227H1130"/><path stroke-dasharray="6 7" opacity=".65" d="M658 135H754V227M658 43H1130"/></g>
+<path fill="none" stroke="#9fe5c3" stroke-width="5" d="M659 226C699 166 719 151 754 135S895 79 1125 70"/>
+<g fill="#ffbc75" stroke="#09413f" stroke-width="3"><circle cx="685" cy="193" r="8"/><circle cx="710" cy="160" r="8"/><circle cx="754" cy="135" r="8"/><circle cx="837" cy="110" r="8"/><circle cx="963" cy="85" r="8"/><circle cx="1110" cy="68" r="8"/></g>
+<g fill="#d1e8dd" font-family="Georgia,serif" font-size="19" font-style="italic"><text x="610" y="49">Vₘₐₓ</text><text x="598" y="140">½ Vₘₐₓ</text><text x="742" y="252">Kₘ</text><text x="1102" y="252">[S]</text></g></svg>

@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>BioRAG · 教材检索</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f5f6ef;
+      color: #193d37;
+      margin: auto;
+      max-width: 960px;
+      padding: 4vh 5%;
+      font: 16px/1.8 system-ui;
+    }
+    header,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      border-bottom: 1px solid #cbd6cc;
+      padding-bottom: 15px;
+    }
+    b {
+      font: bold 26px Georgia;
+    }
+    small,
+    summary {
+      color: #527067;
+    }
+    h1 {
+      font-size: clamp(26px, 4vw, 40px);
+      margin: 36px 0 0;
+    }
+    form,
+    article {
+      background: white;
+      border: 1px solid #d7dfd8;
+      padding: 20px;
+      border-radius: 14px;
+      margin: 16px 0;
+    }
+    textarea {
+      border: none;
+      width: 100%;
+      resize: vertical;
+      font: inherit;
+      color: inherit;
+      min-height: 100px;
+    }
+    button,
+    select {
+      font: inherit;
+      border: 0;
+      border-radius: 8px;
+      padding: 7px 15px;
+      cursor: pointer;
+    }
+    button {
+      background: #14594b;
+      color: white;
+    }
+    select {
+      background: #eff3eb;
+      color: inherit;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    summary {
+      cursor: pointer;
+    }
+    p,
+    summary {
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+    article p {
+      max-height: 380px;
+      overflow: auto;
+    }
+    #message {
+      color: #346858;
+    }
+    #example {
+      background: none;
+      color: #246959;
+      padding: 0;
+      text-align: left;
+      font-size: 14px;
+    }
+    h3 {
+      margin: 0;
+    }
+    details {
+      margin: 8px 0;
+    }
+    img {
+      display: block;
+      max-width: 100%;
+      max-height: 430px;
+      margin: 12px auto;
+      object-fit: contain;
+    }
+    #preview:not([src]) {
+      display: none;
+    }
+    #preview {
+      max-height: 175px;
+    }
+    input {
+      max-width: 100%;
+    }
+    #upload {
+      padding: 12px 0;
+      border-top: 1px solid #e4ebe6;
+    }
+    a {
+      color: #156457;
+    }
+    summary {
+      font-weight: 600;
+    }
+    details p {
+      font-size: 15px;
+    }
+    #mode {
+      max-width: 100%;
+    }
+  </style>
+  <header><b>BioRAG</b><small id="meta">生物学教材库</small></header>
+  <h1>生物教材与数据助手</h1>
+  <small
+    >增强模式将问题和候选段落发至 GPU 服务器，题图、问题和入选图文证据发至模型服务。支持
+    A．B．格式的选项。</small
+  >
+  <form>
+    <textarea
+      id="q"
+      maxlength="3000"
+      placeholder="例如，检索米氏方程的教材依据，拟合上传的数据，绘制曲线并导出 PDF。"
+    ></textarea>
+    <div id="upload">
+      <label
+        >添加题图　<input type="file" accept="image/jpeg,image/png,image/webp" id="photo" /></label
+      ><button type="button" id="clear" hidden>移除</button><img hidden id="preview" alt="" /><small
+        >支持 JPG、PNG、WebP，最多 6 MB。可只传图片。</small
+      >
+    </div>
+    <div id="sheetBox">
+      <label>添加数据　<input type="file" id="sheet" accept=".csv,.xlsx" /></label
+      ><button type="button" id="dropSheet" hidden>移除</button>
+      <p>
+        <small
+          >CSV 或 XLSX，前两列为 X、Y，最多 1000 行、2
+          MB。工具问答会将列名、统计结果和工具输出提交给模型服务。PubMed 会收到搜索词。</small
+        >
+      </p>
+    </div>
+    <footer>
+      <select id="mode">
+        <option>本地检索 · 原文摘录</option>
+        <option>模型服务问答 · 发送问题和证据</option>
+        <option>自适应图文问答 · GPU + 模型服务</option>
+        <option selected>智能工具问答 · 模型服务 + MCP</option></select
+      ><button id="go">开始处理 →</button>
+    </footer>
+  </form>
+  <button id="example">试一试　竞争性抑制对 Km 的影响；非竞争性抑制对 Vmax 的影响</button>
+  <p id="message" role="status"></p>
+  <main></main>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    fetch("/health")
+      .then((r) => r.json())
+      .then((d) => ($("#meta").textContent = d.chunks.toLocaleString() + " 条教材切片 · 本机"));
+    let url;
+    $("#clear").onclick = () => {
+      URL.revokeObjectURL(url);
+      $("#photo").value = "";
+      $("#preview").removeAttribute("src");
+      $("#clear").hidden = true;
+    };
+    $("#photo").onchange = () => {
+      let file = $("#photo").files[0];
+      if (!file) return;
+      if (file.size > 6000000) {
+        $("#clear").click();
+        $("#message").textContent = "图片超过 6 MB";
+        return;
+      }
+      URL.revokeObjectURL(url);
+      url = URL.createObjectURL(file);
+      $("#preview").src = url;
+      $("#clear").hidden = false;
+      if ($("#mode").selectedIndex !== 3) $("#mode").selectedIndex = 2;
+    };
+    $("#sheet").onchange = () => {
+      $("#mode").selectedIndex = 3;
+      $("#dropSheet").hidden = false;
+    };
+    $("#dropSheet").onclick = () => {
+      $("#sheet").value = "";
+      $("#dropSheet").hidden = true;
+    };
+    $("#example").onclick = () => {
+      $("#clear").click();
+      $("#dropSheet").click();
+      $("#q").value = $("#example").textContent.split("　")[1];
+      $("#mode").selectedIndex = 2;
+      $("form").requestSubmit();
+    };
+    function add(tag, text, parent = $("main")) {
+      let e = document.createElement(tag);
+      e.textContent = text;
+      parent.append(e);
+      return e;
+    }
+    $("form").onsubmit = async (e) => {
+      e.preventDefault();
+      let yali = $("#mode").selectedIndex === 1;
+      $("main").replaceChildren();
+      $("#go").disabled = true;
+      $("#message").textContent = "正在检索教材…";
+      try {
+        let file = $("#photo").files[0];
+        let tools = $("#mode").selectedIndex === 3;
+        let table = $("#sheet").files[0],
+          sheet = null;
+        if (table) {
+          if (!tools || table.size > 2000000 || !/[.](xlsx|csv)$/i.test(table.name))
+            throw Error("请选择智能工具问答，上传不超过 2 MB 的 CSV 或 XLSX。");
+          sheet = {
+            excel: /[.]xlsx$/i.test(table.name),
+            data: await new Promise((ok, no) => {
+              let r = new FileReader();
+              r.onload = () => ok(r.result);
+              r.onerror = no;
+              r.readAsDataURL(table);
+            }),
+          };
+        }
+        if (file && !tools && $("#mode").selectedIndex !== 2)
+          throw Error("题图需要选择自适应图文问答。");
+        if (!file && !$("#q").value.trim()) throw Error("请填写问题或添加题图。");
+        let image = file
+          ? await new Promise((resolve, reject) => {
+              let reader = new FileReader();
+              reader.onload = () => resolve(reader.result);
+              reader.onerror = reject;
+              reader.readAsDataURL(file);
+            })
+          : null;
+        let d = await fetch("/query", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tools,
+            sheet,
+            image,
+            question: $("#q").value,
+            yali,
+            adaptive: $("#mode").selectedIndex === 2,
+          }),
+        }).then((r) => r.json());
+        if (d.error) throw Error(d.error);
+        $("#message").textContent =
+          d.route + "　·　" + d.queries.length + " 次查询　·　" + d.count + " 条候选";
+        if (d.tools) {
+          $("#message").textContent = d.route;
+          let box = add("details", "");
+          box.open = true;
+          add("summary", "工具调用记录", box);
+          let names = {
+            search_textbooks: "教材检索",
+            search_textbook_figures: "原图检索",
+            analyze_data: "数据分析",
+            plot_chart: "绘图",
+            search_pubmed: "文献检索",
+            scientific_calculator: "科学计算",
+            generate_mindmap: "知识导图",
+            export_report: "PDF 报告",
+          };
+          for (let t of d.tools) {
+            add("div", (t.ok ? "✓ " : "未完成 · ") + (names[t.name] || t.name), box);
+            if (t.result.error) add("small", t.result.error, box);
+            if (t.result.mode)
+              add("small", t.result.mode === "adaptive" ? "混合检索" : "本地检索", box);
+          }
+        }
+        if (d.reading) {
+          let r = add("details", "");
+          add("summary", "题图识别 · 展开核对题干与图示", r);
+          add("p", d.reading, r);
+        }
+        if (d.trace) {
+          let log = add("details", "");
+          add(
+            "summary",
+            d.trace.length +
+              " 轮检索 · " +
+              d.seconds +
+              " 秒 · " +
+              (d.verified ? "模型复核通过" : "未验证答案"),
+            log,
+          );
+          if (d.nodes)
+            add(
+              "p",
+              "LangGraph · " +
+                d.nodes
+                  .map(
+                    (n) =>
+                      ({
+                        retrieve: "检索与重排",
+                        grade: "检查证据",
+                        generate: "生成",
+                        verify: "复核",
+                      })[n],
+                  )
+                  .join(" → "),
+              log,
+            );
+          add(
+            "p",
+            "问题拆分 → BM25 与向量召回 → RRF 融合 → Qwen3 重排 → 章节导图补选 → 图文核查与补检 → 模型服务生成与复核",
+            log,
+          );
+          d.trace.forEach((x) => {
+            add(
+              "p",
+              "第 " +
+                x.hop +
+                " 轮章节导图" +
+                (x.challenger ? " · 补选 " + x.challenger : " · 未额外替换"),
+              log,
+            );
+            for (let [k, h] of Object.entries(x.chapters || {}))
+              add(
+                "div",
+                k + " ｜ PDF " + h.pages.join("–") + " 页 ｜ 命中词片段 " + h.terms.join("、"),
+                log,
+              );
+          });
+          d.trace.forEach((x) =>
+            add(
+              "p",
+              "第 " +
+                x.hop +
+                " 轮 · " +
+                x.queries.join(" / ") +
+                " · " +
+                x.candidates.length +
+                " 条候选" +
+                (x.missing ? " · 缺口 " + x.missing : ""),
+              log,
+            ),
+          );
+        }
+        let a = add("article", "");
+        add("h3", d.generated ? "模型服务问答 · " + d.model : "匹配原句", a);
+        if (d.notice) add("p", d.notice, a);
+        if (!d.generated && !d.trace)
+          add("small", "按词语匹配摘录，未判断正误或证据是否充分。请核对下方原文。", a);
+        d.extract.forEach((s, i) =>
+          add("p", (d.extract.length > 1 ? "分项 " + (i + 1) + "　" : "") + s, a),
+        );
+        for (let file of d.artifacts || []) {
+          let link = add("a", "", add("article", ""));
+          link.href = "/reports/" + file.name;
+          link.target = "_blank";
+          link.rel = "noopener";
+          if (file.name.endsWith(".png")) {
+            let img = add("img", "", link);
+            img.src = link.href;
+            img.alt = "工具生成结果";
+            add("span", "打开原图 ↗", link);
+          } else link.textContent = "打开 PDF 报告 ↗";
+        }
+        for (let p of d.papers || []) {
+          let link = add(
+            "a",
+            p.title + " · " + p.journal + " · " + p.date + " · PMID " + p.pmid,
+            add("article", ""),
+          );
+          link.href = p.url;
+          link.target = "_blank";
+          link.rel = "noopener";
+        }
+        let t = add("details", "");
+        add("summary", "查看实际查询", t);
+        d.queries.forEach((s) => add("p", s, t));
+        if (d.figures?.length) {
+          add("h3", "本轮检索的教材原图");
+          for (let f of d.figures) {
+            let box = add("article", "");
+            add("strong", "[" + f.ref + "] " + f.label, box);
+            let link = add("a", "", box);
+            link.href = "/fig/" + encodeURIComponent(f.file);
+            link.target = "_blank";
+            link.rel = "noopener";
+            let pic = add("img", "", link);
+            pic.src = link.href;
+            pic.alt = f.label;
+            add("span", f.title + " · PDF 第 " + f.page + " 页 · 查看原图 ↗", link);
+          }
+        }
+        if (d.evidence.length) add("h3", "教材来源");
+        d.evidence.forEach((x, i) => {
+          let f = add("article", "");
+          add("strong", "[" + (i + 1) + "] " + x.title, f);
+          add("div", "PDF 第 " + x.locator.pdf_page + " 页 · " + x.chunk_id, f);
+          add("p", x.text, f);
+        });
+      } catch (err) {
+        $("#message").textContent = err.message;
+      } finally {
+        $("#go").disabled = false;
+      }
+    };
+  </script>
+</html>

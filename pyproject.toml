@@ -1,0 +1,14 @@
+[project]
+name = "biorag-workbench"
+version = "0.1.0"
+requires-python = ">=3.13"
+description = "Local biology evidence retrieval and scientific tools"
+dynamic = ["dependencies"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.ruff]
+line-length = 98
+target-version = "py313"
+exclude = ["upstream"]
