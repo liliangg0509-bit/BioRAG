@@ -1,0 +1,8 @@
+*
+!app/
+!frontend/
+!upstream/
+!tests/
+!requirements.lock
+**/__pycache__/
+**/*.pyc
